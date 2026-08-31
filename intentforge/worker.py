@@ -5,6 +5,8 @@ import json
 import logging
 import os
 import signal
+import sys
+from datetime import datetime, timezone
 from typing import Any
 
 import paho.mqtt.client as mqtt
@@ -160,7 +162,32 @@ async def _handle_action_request(
 
 
 async def _run() -> None:
-    logging.basicConfig(level=getattr(logging, settings.log_level, logging.INFO))
+    log_level = getattr(logging, settings.log_level, logging.INFO)
+    log_format = os.getenv("LOG_FORMAT", settings.log_format).lower()
+
+    if log_format == "json":
+        class JsonFormatter(logging.Formatter):
+            def format(self, record: logging.LogRecord) -> str:
+                payload: dict[str, Any] = {
+                    "ts": datetime.fromtimestamp(record.created, tz=timezone.utc).isoformat(),
+                    "level": record.levelname,
+                    "logger": record.name,
+                    "msg": record.getMessage(),
+                    "module": record.module,
+                    "func": record.funcName,
+                    "line": record.lineno,
+                    "process": record.process,
+                    "thread": record.thread,
+                }
+                if record.exc_info:
+                    payload["exc_info"] = self.formatException(record.exc_info)
+                return json.dumps(payload, ensure_ascii=False)
+
+        handler = logging.StreamHandler(sys.stdout)
+        handler.setFormatter(JsonFormatter())
+        logging.basicConfig(level=log_level, handlers=[handler])
+    else:
+        logging.basicConfig(level=log_level)
 
     forge = IntentForge(
         mqtt_broker=settings.mqtt.host,

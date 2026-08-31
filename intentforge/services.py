@@ -13,7 +13,41 @@ from typing import Any
 # Load environment
 from dotenv import load_dotenv
 
-load_dotenv()
+CONSTANT_1 = 1.5
+CONSTANT_3 = 3
+PORT_4 = 4
+CONSTANT_5 = 5
+CONSTANT_6 = 6
+CONSTANT_7 = 7
+CONSTANT_11 = 11
+CONSTANT_12 = 12
+CONSTANT_20 = 20
+CONSTANT_25 = 25
+CONSTANT_30 = 30
+CONSTANT_32 = 32
+CONSTANT_50 = 50
+CONSTANT_60 = 60
+CONSTANT_70 = 70
+CONSTANT_120 = 120.0
+CONSTANT_128 = 128
+CONSTANT_200 = 200
+CONSTANT_255 = 255.0
+CONSTANT_416 = 416
+CONSTANT_600 = 600
+CONSTANT_2000 = 2000
+CONSTANT_3000 = 3000
+CONSTANT_3600 = 3600
+CONSTANT_5000 = 5000
+CONSTANT_8000 = 8000
+CONSTANT_9999 = 9999
+CONSTANT_10000 = 10000
+CONSTANT_80000 = 80000
+CONSTANT_150000 = 150000
+
+
+
+if __name__ == "__main__":
+    load_dotenv()
 
 logger = logging.getLogger(__name__)
 
@@ -889,7 +923,7 @@ class AnalyticsService:
                 "success": True,
                 "revenue": random.randint(80000, 150000),
                 "revenue_change": round(random.uniform(-5, 20), 1),
-                "orders": random.randint(1000, 3000),
+                "orders": random.randint(1000, CONSTANT_3000),
                 "orders_change": round(random.uniform(-10, 25), 1),
                 "users": random.randint(3000, 8000),
                 "users_change": round(random.uniform(-5, 30), 1),

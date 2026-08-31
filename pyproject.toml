@@ -5,14 +5,14 @@ build-backend = "setuptools.build_meta"
 [project]
 name = "intentforge"
 version = "0.1.0"
-description = "NLP-driven code generation framework via MQTT"
+description = "IntentForge - Intent-Driven Development Framework that turns natural language into executable code, featuring secure sandboxed execution, auto-correction, and frontend auto-handlers."
 readme = "README.md"
-license = {text = "MIT"}
+license = "Apache-2.0"
 authors = [
-    {name = "Softreck", email = "info@softreck.dev"}
+    {name = "Softreck", email = "tom@sapletta.com"}
 ]
 maintainers = [
-    {name = "Softreck", email = "info@softreck.dev"}
+    {name = "Softreck", email = "tom@sapletta.com"}
 ]
 keywords = [
     "code-generation",
@@ -27,14 +27,7 @@ keywords = [
 classifiers = [
     "Development Status :: 3 - Alpha",
     "Intended Audience :: Developers",
-    "License :: OSI Approved :: MIT License",
-    "Operating System :: OS Independent",
-    "Programming Language :: Python :: 3",
-    "Programming Language :: Python :: 3.10",
-    "Programming Language :: Python :: 3.11",
-    "Programming Language :: Python :: 3.12",
-    "Topic :: Software Development :: Code Generators",
-    "Topic :: Software Development :: Libraries :: Python Modules",
+    "License :: OSI Approved :: Apache Software License",
 ]
 requires-python = ">=3.10"
 dependencies = [

@@ -21,6 +21,20 @@ import uuid
 from dataclasses import dataclass, field
 from pathlib import Path
 
+CONSTANT_3 = 3
+TIMEOUT_5 = 5
+CONSTANT_8 = 8
+CONSTANT_12 = 12
+TIMEOUT_15 = 15
+TIMEOUT_60 = 60
+CONSTANT_300 = 300
+CONSTANT_400 = 400
+CONSTANT_500 = 500
+PORT_3000 = 3000
+PORT_5000 = 5000
+PORT_8000 = 8000
+
+
 logger = logging.getLogger(__name__)
 
 
@@ -29,7 +43,7 @@ class ServiceInfo:
     """Detected service information"""
 
     type: str  # flask, fastapi, express, etc.
-    port: int = 5000
+    port: int = PORT_5000
     endpoints: list = field(default_factory=list)
     dependencies: list = field(default_factory=list)
     entry_point: str = "app.py"
@@ -73,21 +87,21 @@ class ServiceDetector:
             "app": r"Flask\(__name__\)|Flask\(.+\)",
             "route": r"@app\.route\(['\"](.+?)['\"].*?methods=\[(.+?)\]|@app\.route\(['\"](.+?)['\"]\)",
             "port": r"app\.run\(.*?port=(\d+)|\.run\(.*?port=(\d+)",
-            "default_port": 5000,
+            "default_port": PORT_5000,
         },
         "fastapi": {
             "import": r"from fastapi import|import fastapi",
             "app": r"FastAPI\(\)|FastAPI\(.+\)",
             "route": r"@app\.(get|post|put|delete|patch)\(['\"](.+?)['\"]",
             "port": r"uvicorn\.run\(.*?port=(\d+)",
-            "default_port": 8000,
+            "default_port": PORT_8000,
         },
         "express": {
             "import": r"require\(['\"]express['\"]\)|from ['\"]express['\"]",
             "app": r"express\(\)",
             "route": r"app\.(get|post|put|delete|patch)\(['\"](.+?)['\"]",
             "port": r"listen\((\d+)\)|PORT.*?=.*?(\d+)",
-            "default_port": 3000,
+            "default_port": PORT_3000,
         },
     }
 
@@ -129,7 +143,7 @@ class ServiceDetector:
         if svc_type == "flask":
             # Flask routes: @app.route('/path', methods=['GET', 'POST'])
             for match in re.finditer(patterns["route"], code):
-                path = match.group(1) or match.group(3)
+                path = match.group(1) or match.group(CONSTANT_3)
                 methods_str = match.group(2) if match.group(2) else "GET"
                 methods = re.findall(r"'(\w+)'", methods_str)
                 if not methods:
@@ -191,7 +205,7 @@ class ServiceRunner:
         import sys
 
         logs = []
-        process_id = f"svc-{uuid.uuid4().hex[:8]}"
+        process_id = f"svc-{uuid.uuid4().hex[:CONSTANT_8]}"
 
         try:
             # Write code to file
@@ -207,7 +221,7 @@ class ServiceRunner:
                         [sys.executable, "-m", "pip", "install", "-q", dep],
                         capture_output=True,
                         text=True,
-                        timeout=60,
+                        timeout=TIMEOUT_60,
                         check=False,
                     )
                     if install_result.returncode != 0:
@@ -231,7 +245,7 @@ class ServiceRunner:
 
             # Wait for service to be ready
             logs.append("⏳ Waiting for service to be ready...")
-            ready = await self._wait_for_service(service_info.port, timeout=15)
+            ready = await self._wait_for_service(service_info.port, timeout=TIMEOUT_15)
 
             if ready:
                 logs.append(f"✅ Service ready on port {service_info.port}")
@@ -239,7 +253,7 @@ class ServiceRunner:
                 # Check if process crashed
                 if process.poll() is not None:
                     stderr = process.stderr.read().decode() if process.stderr else ""
-                    logs.append(f"❌ Process crashed: {stderr[:300]}")
+                    logs.append(f"❌ Process crashed: {stderr[:CONSTANT_300]}")
                     return "", logs
                 logs.append("⚠️ Service may not be fully ready (timeout)")
 
@@ -249,7 +263,7 @@ class ServiceRunner:
             logs.append(f"❌ Error: {e}")
             return "", logs
 
-    async def _wait_for_service(self, port: int, timeout: int = 15) -> bool:
+    async def _wait_for_service(self, port: int, timeout: int = TIMEOUT_15) -> bool:
         """Wait for service to respond on port"""
         import httpx
 
@@ -278,7 +292,7 @@ class ServiceRunner:
             try:
                 process.terminate()
                 try:
-                    process.wait(timeout=5)
+                    process.wait(timeout=TIMEOUT_5)
                 except Exception:
                     process.kill()
             except Exception as e:
@@ -328,8 +342,8 @@ class EndpointTester:
 
                     test_result.status_code = response.status_code
                     test_result.response_time_ms = (time.time() - start_time) * 1000
-                    test_result.response_body = response.text[:500]
-                    test_result.success = response.status_code < 400
+                    test_result.response_body = response.text[:CONSTANT_500]
+                    test_result.success = response.status_code < CONSTANT_400
 
                 except Exception as e:
                     test_result.error = str(e)
@@ -354,7 +368,7 @@ class ServiceTester:
         self,
         code: str,
         auto_fix: bool = True,
-        max_fix_attempts: int = 3,
+        max_fix_attempts: int = CONSTANT_3,
     ) -> ServiceTestResult:
         """
         Test a service end-to-end.
@@ -468,7 +482,7 @@ class ServiceTester:
         finally:
             # Cleanup
             if container_id:
-                result.logs.append(f"\n🧹 Stopping container {container_id[:12]}...")
+                result.logs.append(f"\n🧹 Stopping container {container_id[:CONSTANT_12]}...")
                 await self.runner.stop_service(container_id)
 
             # Cleanup workspace
@@ -522,7 +536,7 @@ Ensure the service runs correctly and all endpoints work.
 
 
 # Convenience function
-async def test_service(code: str, auto_fix: bool = True, max_attempts: int = 3) -> dict:
+async def test_service(code: str, auto_fix: bool = True, max_attempts: int = CONSTANT_3) -> dict:
     """
     Test a service in Docker with auto-fix.
 

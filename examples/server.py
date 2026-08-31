@@ -1,6 +1,7 @@
 import asyncio
 import contextlib
 import inspect
+import json
 import os
 import subprocess
 import sys
@@ -8,8 +9,12 @@ import tempfile
 import time
 import uuid
 from collections import defaultdict
+from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
+
+import logging
+import logging.config
 
 # Add parent to path to import intentforge
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
@@ -261,23 +266,28 @@ async def health():
 
 
 class ChatRequest(BaseModel):
-    message: str
+    message: str | None = None
     model: str | None = None
     system: str | None = None
     history: list[dict[str, Any]] | None = None
+    action: str | None = None
 
 
 @app.post("/api/chat")
 async def chat(request: ChatRequest) -> JSONResponse:
     from intentforge.services import ChatService
 
+    chat_service = ChatService()
+
+    if request.action == "models":
+        result = await chat_service.models()
+        return JSONResponse(content=result)
+
     if not request.message:
         return JSONResponse(
             status_code=400,
             content={"success": False, "error": "Missing 'message' parameter"},
         )
-
-    chat_service = ChatService()
     result = await chat_service.send(
         message=request.message,
         model=request.model,
@@ -1795,5 +1805,60 @@ app.mount("/", StaticFiles(directory=static_dir, html=True), name="static")
 if __name__ == "__main__":
     import uvicorn
 
+    log_level = os.getenv("LOG_LEVEL", "INFO").upper()
+    log_format = os.getenv("LOG_FORMAT", "text").lower()
+
+    class JsonFormatter(logging.Formatter):
+        def format(self, record: logging.LogRecord) -> str:
+            payload: dict[str, Any] = {
+                "ts": datetime.fromtimestamp(record.created, tz=timezone.utc).isoformat(),
+                "level": record.levelname,
+                "logger": record.name,
+                "msg": record.getMessage(),
+                "module": record.module,
+                "func": record.funcName,
+                "line": record.lineno,
+                "process": record.process,
+                "thread": record.thread,
+            }
+            if record.exc_info:
+                payload["exc_info"] = self.formatException(record.exc_info)
+            return json.dumps(payload, ensure_ascii=False)
+
     port = int(os.getenv("PORT", "8085"))
-    uvicorn.run(app, host="0.0.0.0", port=port)
+
+    if log_format == "json":
+        uvicorn_log_config = {
+            "version": 1,
+            "disable_existing_loggers": False,
+            "formatters": {"json": {"()": JsonFormatter}},
+            "handlers": {
+                "default": {
+                    "class": "logging.StreamHandler",
+                    "formatter": "json",
+                    "stream": "ext://sys.stdout",
+                },
+                "access": {
+                    "class": "logging.StreamHandler",
+                    "formatter": "json",
+                    "stream": "ext://sys.stdout",
+                },
+            },
+            "loggers": {
+                "uvicorn": {"handlers": ["default"], "level": log_level, "propagate": False},
+                "uvicorn.error": {"handlers": ["default"], "level": log_level, "propagate": False},
+                "uvicorn.access": {"handlers": ["access"], "level": log_level, "propagate": False},
+            },
+            "root": {"handlers": ["default"], "level": log_level},
+        }
+
+        uvicorn.run(
+            app,
+            host="0.0.0.0",
+            port=port,
+            log_config=uvicorn_log_config,
+            log_level=log_level.lower(),
+            access_log=True,
+        )
+    else:
+        uvicorn.run(app, host="0.0.0.0", port=port)

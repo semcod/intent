@@ -347,7 +347,10 @@
     <div class="sandbox-panel" id="sandbox-panel">
         <div class="sandbox-header">
             <h5>🧪 Sandbox</h5>
-            <button class="sandbox-toggle" onclick="toggleSandbox()">◀</button>
+            <div class="d-flex align-items-center gap-2">
+                <button class="btn btn-sm btn-outline-light" onclick="copySandboxLogs()" title="Kopiuj logi">📋</button>
+                <button class="sandbox-toggle" onclick="toggleSandbox()">◀</button>
+            </div>
         </div>
         <div class="sandbox-content">
             <div class="sandbox-logs" id="sandbox-logs">
@@ -405,6 +408,43 @@
             document.getElementById('sandbox-logs').innerHTML = '';
             document.getElementById('sandbox-result').style.display = 'none';
             document.getElementById('sandbox-result').innerHTML = '';
+        }
+
+        function copySandboxLogs() {
+            const logsDiv = document.getElementById('sandbox-logs');
+            const lines = Array.from(logsDiv.querySelectorAll('.sandbox-log')).map(el => el.textContent);
+            const text = lines.join('\n').trim();
+
+            if (!text) {
+                showToast('Brak logów do skopiowania', 'error');
+                return;
+            }
+
+            const fallbackCopy = () => {
+                const ta = document.createElement('textarea');
+                ta.value = text;
+                ta.setAttribute('readonly', '');
+                ta.style.position = 'fixed';
+                ta.style.top = '-9999px';
+                document.body.appendChild(ta);
+                ta.select();
+                document.execCommand('copy');
+                ta.remove();
+            };
+
+            if (navigator.clipboard && navigator.clipboard.writeText) {
+                navigator.clipboard
+                    .writeText(text)
+                    .then(() => showToast('Logi Sandbox skopiowane do schowka!'))
+                    .catch(() => {
+                        fallbackCopy();
+                        showToast('Logi Sandbox skopiowane do schowka!');
+                    });
+                return;
+            }
+
+            fallbackCopy();
+            showToast('Logi Sandbox skopiowane do schowka!');
         }
 
         function setSandboxStatus(status, text) {
