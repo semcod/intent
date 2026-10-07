@@ -278,6 +278,15 @@ NOTE: Use service.action() syntax, not natural language commands.
 
 
 def main(argv: list[str] | None = None) -> int:
+    try:
+        from .autoupdate import check_for_updates
+        check_for_updates("intentforge")
+    except Exception:
+        try:
+            from intentforge.autoupdate import check_for_updates
+            check_for_updates("intentforge")
+        except Exception:
+            pass
     parser = argparse.ArgumentParser(
         prog="intentforge", description="IntentForge CLI - NLP-driven code generation framework"
     )
