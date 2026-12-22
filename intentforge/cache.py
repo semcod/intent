@@ -24,7 +24,7 @@ T = TypeVar("T")
 
 
 @dataclass
-class CacheEntry[T]:
+class CacheEntry(Generic[T]):
     """Cached item with metadata"""
 
     key: str
