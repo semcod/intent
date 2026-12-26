@@ -525,11 +525,11 @@ class LiteLLMProvider(BaseLLMProvider):
                 import litellm
 
                 self._litellm = litellm
-            except ImportError:
+            except ImportError as exc:
                 raise ImportError(
                     "LiteLLM not installed. Install with: pip install litellm\n"
                     "Or set LITELLM_API_BASE to use proxy mode."
-                )
+                ) from exc
 
     async def generate(self, prompt: str, system: str | None = None, **kwargs) -> LLMResponse:
         import time

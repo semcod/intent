@@ -44,7 +44,7 @@ async def _call_service(service: str, action: str, payload: dict[str, Any]) -> d
         if inspect.isawaitable(result):
             result = await result
     except TypeError as e:
-        raise HTTPException(status_code=400, detail=str(e))
+        raise HTTPException(status_code=400, detail=str(e)) from e
 
     if isinstance(result, dict):
         return result
