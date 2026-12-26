@@ -150,7 +150,7 @@ class EnvHandler:
                     logger.warning(f"Could not parse line {line_num}: {line}")
 
         except Exception as e:
-            raise EnvParseError(f"Error parsing {path}: {e}")
+            raise EnvParseError(f"Error parsing {path}: {e}") from e
 
     def _merge_os_environ(self) -> None:
         """Merge with OS environment variables (OS takes precedence)"""

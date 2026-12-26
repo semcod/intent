@@ -197,7 +197,7 @@ class MiddlewareChain:
                     pass
 
             if result.error:
-                raise result.error
+                raise
 
         return result
 
